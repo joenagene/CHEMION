@@ -5,6 +5,8 @@ import java.awt.event.*;
 public class OutbreakEnding extends JPanel {
 
     private final Runnable onFinish;
+    private final game.EndingAudio endingAudio =
+        new game.EndingAudio();
     private final Timer timer;
     private final String scientist;
 
@@ -87,12 +89,17 @@ public class OutbreakEnding extends JPanel {
         tick = 0;
         animationTick = 0;
         finished = false;
+
+        endingAudio.start();
+        syncTypingAudio();
+
         timer.start();
         requestFocusInWindow();
     }
 
     public void stop() {
         timer.stop();
+        endingAudio.stopAll();
     }
 
     private void changeScene(int next) {
@@ -100,6 +107,22 @@ public class OutbreakEnding extends JPanel {
         tick = 0;
         line = 0;
         typed = 0;
+
+        endingAudio.onSceneChanged(next);
+        syncTypingAudio();
+    }
+
+    private void syncTypingAudio() {
+
+        boolean typingNow = !finished && (
+            (scene == 0 &&
+                typed < dialogue[line].length())
+            ||
+            (scene == 2 && tick > 100 &&
+                typed < secretDialogue[line].length())
+        );
+
+        endingAudio.setTyping(typingNow);
     }
 
     private void updateScene() {
@@ -153,6 +176,7 @@ public class OutbreakEnding extends JPanel {
             }
         }
 
+        syncTypingAudio();
         repaint();
     }
 
@@ -164,6 +188,8 @@ public class OutbreakEnding extends JPanel {
 
             if (typed < dialogue[line].length()) {
                 typed = dialogue[line].length();
+                syncTypingAudio();
+                repaint();
                 return;
             }
 
@@ -179,6 +205,8 @@ public class OutbreakEnding extends JPanel {
 
             if (typed < secretDialogue[line].length()) {
                 typed = secretDialogue[line].length();
+                syncTypingAudio();
+                repaint();
                 return;
             }
 
@@ -193,7 +221,14 @@ public class OutbreakEnding extends JPanel {
             finish();
         }
 
+        syncTypingAudio();
         repaint();
+    }
+
+    @Override
+    public void removeNotify() {
+        stop();
+        super.removeNotify();
     }
 
     private void finish() {

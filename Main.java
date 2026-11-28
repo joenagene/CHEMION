@@ -397,11 +397,16 @@
             break;
     }
 
-    AudioManager.setAmbientEnabled(
+    boolean storyAudio =
         activeTransition == null &&
         gameplayLevel == 0 &&
-        isStoryOrGameplayScreen(screenName)
-    );
+        isStoryOrGameplayScreen(screenName);
+
+    if (storyAudio) {
+        AudioManager.restartAmbient();
+    } else {
+        AudioManager.setAmbientEnabled(false);
+    }
 
     if (activeTransition == null && gameplayLevel > 0) {
         AudioManager.playGameplayMusic(gameplayLevel);
@@ -873,9 +878,7 @@
 
             showDialogue(
                 OutbreakIntro.level1EndingConversation(),
-                () -> showNarration(
-                    OutbreakIntro.level2Unlocked(this::startLevel2Intro)
-                )
+                () -> showMissionInterlude(1, 2, this::startLevel2Intro)
             );
         }
 
@@ -918,25 +921,42 @@
                 screens.remove(currentIntro2);
                 currentIntro2 = null;
             }
-            if (currentLevel2Dialogue != null) {
-                screens.remove(currentLevel2Dialogue);
-            }
 
-            currentLevel2Dialogue = new OutbreakIntro2.DialoguePanel(
-                selectedScientistIndex,
-                OutbreakIntro2.scientistConversation(),
-                () -> enterLevel2(false)
+            enterLevel2(false);
+
+            if (currentLevel2 == null) return;
+
+            final Level2GamePanel panel = currentLevel2;
+
+            panel.prepareRadioIntro(
+                OutbreakIntro2.scientistConversation()
             );
-            screens.add(currentLevel2Dialogue, "Level2Conversation");
-            screens.revalidate();
-            showScreen("Level2Conversation");
-            SwingUtilities.invokeLater(() -> {
-                if (currentLevel2Dialogue != null)
-                    currentLevel2Dialogue.requestFocusInWindow();
-            });
+
+            activeTransition = new LevelTransition(
+                2,
+                "Abandoned Hospital",
+                () -> {
+                    AudioManager.stopCinematic();
+
+                    if (activeTransition != null) {
+                        activeTransition.setVisible(false);
+                        activeTransition = null;
+                    }
+
+                    if (currentLevel2 == panel) {
+                        panel.startRadioIntro();
+                        panel.requestFocusInWindow();
+                    }
+                }
+            );
+
+            activeTransition.setAutoGameplayMusic(false);
+            setGlassPane(activeTransition);
+            activeTransition.setVisible(true);
+            activeTransition.start();
         }
 
-        private static boolean hasSavedLevel2() {
+private static boolean hasSavedLevel2() {
             Properties p = SaveManager.load();
             return "true".equals(p.getProperty("level2.started"))
                 && !"true".equals(p.getProperty("level2.won"))
@@ -1011,11 +1031,7 @@
                         screens.remove(currentLevel2Dialogue);
                         currentLevel2Dialogue = null;
                     }
-                    currentIntro2 = OutbreakIntro2.level3Unlocked(this::startLevel3Intro);
-                    screens.add(currentIntro2, "Level3Unlocked");
-                    screens.revalidate();
-                    showScreen("Level3Unlocked");
-                    currentIntro2.start();
+                    showMissionInterlude(2, 3, this::startLevel3Intro);
                 }
             );
             screens.add(currentLevel2Dialogue, "Level2EndingDialogue");
@@ -1055,16 +1071,51 @@
             showScreen("Level5Narration"); currentIntro5.start();
         }
         private void showLevel5Conversation() {
+
             if (currentIntro5 != null) {
-                currentIntro5.stop(); screens.remove(currentIntro5); currentIntro5 = null;
+
+                currentIntro5.stop();
+                screens.remove(currentIntro5);
+                currentIntro5 = null;
             }
-            currentLevel5Dialogue = new OutbreakIntro5.DialoguePanel(selectedScientistIndex,
-                OutbreakIntro5.scientistConversation(), () -> {
-                    clearLevel5Screens(); enterLevel5(false);
-                });
-            screens.add(currentLevel5Dialogue, "Level5Conversation"); screens.revalidate();
-            showScreen("Level5Conversation");
-            SwingUtilities.invokeLater(() -> currentLevel5Dialogue.requestFocusInWindow());
+
+            enterLevel5(false);
+
+            if (currentLevel5 == null) return;
+
+            final Level5GamePanel panel =
+                currentLevel5;
+
+            panel.prepareRadioIntro(
+                OutbreakIntro5.scientistConversation()
+            );
+
+            AudioManager.stopGameplayMusic();
+
+            activeTransition = new LevelTransition(
+                5,
+                "Genesis Facility",
+                () -> {
+
+                    AudioManager.stopCinematic();
+
+                    if (activeTransition != null) {
+                        activeTransition.setVisible(false);
+                        activeTransition = null;
+                    }
+
+                    if (currentLevel5 == panel) {
+                        panel.startRadioIntro();
+                        panel.requestFocusInWindow();
+                    }
+                }
+            );
+
+            activeTransition.setAutoGameplayMusic(false);
+
+            setGlassPane(activeTransition);
+            activeTransition.setVisible(true);
+            activeTransition.start();
         }
         private void enterLevel5(boolean restore) {
             if (SaveManager.highestUnlockedLevel() < 5) { showLevelSelection(); return; }
@@ -1175,26 +1226,51 @@
         }
 
         private void showLevel4Conversation() {
+
             if (currentIntro4 != null) {
+
                 currentIntro4.stop();
                 screens.remove(currentIntro4);
                 currentIntro4 = null;
             }
-            if (currentLevel4Dialogue != null) screens.remove(currentLevel4Dialogue);
-            currentLevel4Dialogue = new OutbreakIntro4.DialoguePanel(
-                selectedScientistIndex,
-                OutbreakIntro4.scientistConversation(),
+
+            enterLevel4(false);
+
+            if (currentLevel4 == null) return;
+
+            final Level4GamePanel panel =
+                currentLevel4;
+
+            panel.prepareRadioIntro(
+                OutbreakIntro4.scientistConversation()
+            );
+
+            AudioManager.stopGameplayMusic();
+
+            activeTransition = new LevelTransition(
+                4,
+                "Contamination Zone",
                 () -> {
-                    clearLevel4Screens();
-                    enterLevel4(false);
+
+                    AudioManager.stopCinematic();
+
+                    if (activeTransition != null) {
+                        activeTransition.setVisible(false);
+                        activeTransition = null;
+                    }
+
+                    if (currentLevel4 == panel) {
+                        panel.startRadioIntro();
+                        panel.requestFocusInWindow();
+                    }
                 }
             );
-            screens.add(currentLevel4Dialogue, "Level4Conversation");
-            screens.revalidate();
-            showScreen("Level4Conversation");
-            SwingUtilities.invokeLater(() -> {
-                if (currentLevel4Dialogue != null) currentLevel4Dialogue.requestFocusInWindow();
-            });
+
+            activeTransition.setAutoGameplayMusic(false);
+
+            setGlassPane(activeTransition);
+            activeTransition.setVisible(true);
+            activeTransition.start();
         }
 
         private static boolean hasSavedLevel4() {
@@ -1268,11 +1344,7 @@
                         screens.remove(currentLevel4Dialogue);
                         currentLevel4Dialogue = null;
                     }
-                    currentIntro4 = OutbreakIntro4.level5Unlocked(this::showLevelSelection);
-                    screens.add(currentIntro4, "Level5Unlocked");
-                    screens.revalidate();
-                    showScreen("Level5Unlocked");
-                    currentIntro4.start();
+                    showMissionInterlude(4, 5, this::startLevel5Intro);
                 }
             );
             screens.add(currentLevel4Dialogue, "Level4EndingDialogue");
@@ -1308,26 +1380,51 @@
         }
 
         private void showLevel3Conversation() {
+
             if (currentIntro3 != null) {
+
                 currentIntro3.stop();
                 screens.remove(currentIntro3);
                 currentIntro3 = null;
             }
-            if (currentLevel3Dialogue != null) {
-                screens.remove(currentLevel3Dialogue);
-            }
-            currentLevel3Dialogue = new OutbreakIntro3.DialoguePanel(
-                selectedScientistIndex,
-                OutbreakIntro3.scientistConversation(),
-                () -> enterLevel3(false)
+
+            enterLevel3(false);
+
+            if (currentLevel3 == null) return;
+
+            final Level3GamePanel panel =
+                currentLevel3;
+
+            panel.prepareRadioIntro(
+                OutbreakIntro3.scientistConversation()
             );
-            screens.add(currentLevel3Dialogue, "Level3Conversation");
-            screens.revalidate();
-            showScreen("Level3Conversation");
-            SwingUtilities.invokeLater(() -> {
-                if (currentLevel3Dialogue != null)
-                    currentLevel3Dialogue.requestFocusInWindow();
-            });
+
+            AudioManager.stopGameplayMusic();
+
+            activeTransition = new LevelTransition(
+                3,
+                "Chemical Factory",
+                () -> {
+
+                    AudioManager.stopCinematic();
+
+                    if (activeTransition != null) {
+                        activeTransition.setVisible(false);
+                        activeTransition = null;
+                    }
+
+                    if (currentLevel3 == panel) {
+                        panel.startRadioIntro();
+                        panel.requestFocusInWindow();
+                    }
+                }
+            );
+
+            activeTransition.setAutoGameplayMusic(false);
+
+            setGlassPane(activeTransition);
+            activeTransition.setVisible(true);
+            activeTransition.start();
         }
 
         private static boolean hasSavedLevel3() {
@@ -1409,11 +1506,7 @@
                         screens.remove(currentLevel3Dialogue);
                         currentLevel3Dialogue = null;
                     }
-                    currentIntro3 = OutbreakIntro3.level4Unlocked(this::showLevelSelection);
-                    screens.add(currentIntro3, "Level4Unlocked");
-                    screens.revalidate();
-                    showScreen("Level4Unlocked");
-                    currentIntro3.start();
+                    showMissionInterlude(3, 4, this::startLevel4Intro);
                 }
             );
             screens.add(currentLevel3Dialogue, "Level3EndingDialogue");
@@ -1443,7 +1536,45 @@
             screens.add(panel, name);
         }
 
-        public static void main(String[] args) {
+        
+    private void showMissionInterlude(
+            int fromLevel,
+            int toLevel,
+            Runnable next) {
+
+        final game.MissionInterlude[] holder =
+            new game.MissionInterlude[1];
+
+        holder[0] = new game.MissionInterlude(
+            fromLevel,
+            toLevel,
+            () -> {
+                screens.remove(holder[0]);
+                next.run();
+            }
+        );
+
+        screens.add(
+            holder[0],
+            "MissionInterlude"
+        );
+
+        screens.revalidate();
+
+        cardLayout.show(
+            screens,
+            "MissionInterlude"
+        );
+
+        AudioManager.stopGameplayMusic();
+        AudioManager.stopCinematic();
+        AudioManager.setAmbientEnabled(false);
+        stopMenuMusic();
+
+        holder[0].start();
+    }
+
+public static void main(String[] args) {
 
             SwingUtilities.invokeLater(() -> {
                 Main game = new Main();

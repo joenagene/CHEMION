@@ -279,11 +279,11 @@ public class Level1GamePanel extends JPanel {
             .removeKeyEventDispatcher(movementDispatcher);
 
         pressed.clear();
-        timer.stop();
+        timer.stop(); AudioManager.stopCombatAudio();
 
         AudioManager.stopZombieSounds();
         AudioManager.stopHeartbeat();
-        healthEffects.reset();
+        healthEffects.reset(); AudioManager.stopCombatAudio();
     }
     
     public void setCinematicActive(boolean active) {
@@ -292,7 +292,7 @@ public class Level1GamePanel extends JPanel {
     pressed.clear();
 
     if (active) {
-        timer.stop();
+        timer.stop(); AudioManager.stopCombatAudio();
     } else {
         timer.start();
         requestFocusInWindow();
@@ -514,7 +514,7 @@ public class Level1GamePanel extends JPanel {
         Arrays.fill(vials, 0); Arrays.fill(stabilized, 0); Arrays.fill(selected, false);
         Arrays.fill(seen, false); Arrays.fill(unlockedRecipes, false);
         px = 130; py = 386; camera = 0; hp = 100;
-        healthEffects.reset();
+        healthEffects.reset(); AudioManager.stopCombatAudio();
         AudioManager.stopHeartbeat();
         ticks = hurtTicks = throwCooldown = xp = 0;
 
@@ -969,6 +969,42 @@ public class Level1GamePanel extends JPanel {
     private void message(String s) { notice = s; noticeTicks = 175; }
 
 private void updateGame() {
+        double audioOldX = px;
+        double audioOldY = py;
+
+        updateGameInternal();
+
+        boolean audioAllowed = (canPlay() && !cinematicActive) && isShowing();
+
+        boolean audioMoving = audioAllowed
+                && isFocusOwner()
+                && throwAnimationTicks == 0
+                && Math.hypot(px - audioOldX, py - audioOldY) > 0.001;
+
+        AudioManager.updateFootsteps(
+                audioMoving,
+                pressed.contains(KeyEvent.VK_SHIFT)
+        );
+
+        boolean bossAlive = false;
+
+        if (audioAllowed) {
+            for (Enemy enemy : enemies) {
+                if (enemy.type == 3 && enemy.hp > 0) {
+                    bossAlive = true;
+                    break;
+                }
+            }
+        }
+
+        AudioManager.updateBossMusic(1, bossAlive);
+
+        if (!audioAllowed) {
+            AudioManager.stopZombieSounds();
+        }
+    }
+
+    private void updateGameInternal() {
 
     if (!paused && !lab && !journal && !encounter) {
         deathShards.removeIf(d -> ++d.age >= SHATTER_TICKS);
@@ -1097,15 +1133,8 @@ private void updateGame() {
                         AudioManager.playZombieDamage();
                     }
                    if (z.hp <= 0) {
-                    if (z.type == 0) {
-                        z.dying = true;
-                        z.deathTicks = 0;
-                        z.flash = 0;
-                        z.attackCooldown = 0;
-                    } else {
-                        shatter(z);
-                        enemies.remove(z);
-                    }
+                    shatter(z);
+enemies.remove(z);
 
                     stabilized[z.type]++;
                     reward();
@@ -1192,7 +1221,7 @@ private void updateGame() {
         dialog.setContentPane(content); dialog.getRootPane().setDefaultButton(confirm);
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         dialog.pack(); dialog.setSize(Math.max(360, dialog.getWidth()), dialog.getHeight()); dialog.setLocationRelativeTo(this);
-        boolean running = timer.isRunning(); timer.stop(); pressed.clear();
+        boolean running = timer.isRunning(); timer.stop(); AudioManager.stopCombatAudio(); pressed.clear();
         try { SwingUtilities.invokeLater(() -> { field.requestFocusInWindow(); field.selectAll(); }); dialog.setVisible(true); return result[0]; }
         finally { dialog.dispose(); if (running) timer.start(); requestFocusInWindow(); }
     }
@@ -1433,6 +1462,7 @@ private void updateGame() {
         ));
 
         vials[type]--;
+        AudioManager.playPotionThrow();
     }
 
     private boolean hudControlsAvailable() {

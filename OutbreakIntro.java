@@ -256,7 +256,52 @@ public class OutbreakIntro extends JPanel {
         repaint();
     }
 
+    private boolean narrationFadeRunning;
+
     private void finishNarration() {
+
+        if (narrationFadeRunning) return;
+
+        narrationFadeRunning = true;
+        timer.stop();
+
+        final float initialOpacity = opacity;
+        final long fadeStarted = System.currentTimeMillis();
+
+        javax.swing.Timer fadeTimer =
+            new javax.swing.Timer(16, null);
+
+        fadeTimer.addActionListener(event -> {
+
+            float progress = Math.min(
+                1f,
+                (System.currentTimeMillis() - fadeStarted)
+                    / 900f
+            );
+
+            float remaining = 1f - progress;
+
+            opacity = initialOpacity * remaining;
+
+            game.AudioManager.setAmbientVolume(remaining);
+
+            repaint();
+
+            if (progress >= 1f) {
+                fadeTimer.stop();
+
+                game.AudioManager.setAmbientEnabled(false);
+                game.AudioManager.setAmbientVolume(1f);
+
+                narrationFadeRunning = false;
+                completeNarrationAfterFade();
+            }
+        });
+
+        fadeTimer.start();
+    }
+
+    private void completeNarrationAfterFade() {
         timer.stop();
         setVisible(false);
 
@@ -737,11 +782,18 @@ public class OutbreakIntro extends JPanel {
             repaint();
         }
 
+        private boolean dialogueFinishing;
+
         private void nextLine() {
+            if (dialogueFinishing) return;
+
             if (lineIndex + 1 >= lines.length) {
-                if (onFinished != null) {
-                    onFinished.run();
-                }
+                dialogueFinishing = true;
+
+                game.AudioManager.fadeAmbientThen(
+                    onFinished
+                );
+
                 return;
             }
 

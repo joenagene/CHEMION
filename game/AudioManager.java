@@ -20,8 +20,8 @@ public final class AudioManager {
 
 private static Clip activeHeartbeat;
 
-    private static final float GAMEPLAY_VOLUME = 0.60f;
-    private static final Clip[] zombieGrowls = new Clip[16];
+    private static final float GAMEPLAY_VOLUME = 0.90f;
+    private static final Clip[] zombieGrowls = new Clip[20];
     private static Clip zombieDamage;
 
     private static final String[] ZOMBIE_SOUNDS = {
@@ -46,7 +46,13 @@ private static Clip activeHeartbeat;
         "assets/audio/zombie_experiment_01.wav",
         "assets/audio/zombie_mutant_stalker.wav",
         "assets/audio/zombie_project_chimera.wav",
-        "assets/audio/zombie_regenerator.wav"
+        "assets/audio/zombie_regenerator.wav",
+
+        // Level 5
+        "assets/audio/zombie_elite_infected.wav",
+        "assets/audio/zombie_biohazard_guardian.wav",
+        "assets/audio/zombie_alpha_mutant.wav",
+        "assets/audio/zombie_patient_zero_origin.wav"
     };
 
     private static final float ZOMBIE_VOLUME = 0.45f;
@@ -68,6 +74,229 @@ private static Clip activeHeartbeat;
         AbstractButton button = (AbstractButton) e.getSource();
         if (button.isEnabled() && button.contains(e.getPoint())) playClick();
     };
+    
+    // Player and boss audio
+    private static Clip walkSound, runSound, throwSound;
+    private static Clip activeFootsteps, bossMusic;
+    private static int activeBossLevel;
+    private static boolean walkAttempted, runAttempted, throwAttempted;
+    private static int failedBossLevel;
+
+    private static final float WALK_VOLUME = 0.55f;
+    private static final float RUN_VOLUME = 0.60f;
+    private static final float THROW_VOLUME = 0.65f;
+    private static final float BOSS_MUSIC_VOLUME = 0.80f;
+    private static final float BOSS_BACKGROUND_VOLUME = 0.65f;
+
+    public static synchronized void updateFootsteps(
+            boolean moving, boolean running) {
+
+        if (!moving) {
+            stopFootsteps();
+            return;
+        }
+
+        if (running && !runAttempted) {
+            runAttempted = true;
+            runSound = load("assets/audio/player_run.wav");
+        }
+
+        if (!running && !walkAttempted) {
+            walkAttempted = true;
+            walkSound = load("assets/audio/player_walk.wav");
+        }
+
+        Clip target = running ? runSound : walkSound;
+
+        if (target == null) {
+            stopFootsteps();
+            return;
+        }
+
+        if (activeFootsteps == target && target.isRunning()) {
+            return;
+        }
+
+        stopFootsteps();
+
+        activeFootsteps = target;
+        target.setFramePosition(0);
+        setVolume(target, running ? RUN_VOLUME : WALK_VOLUME);
+        target.loop(Clip.LOOP_CONTINUOUSLY);
+    }
+
+    public static synchronized void stopFootsteps() {
+        if (activeFootsteps != null) {
+            activeFootsteps.stop();
+            activeFootsteps.setFramePosition(0);
+            activeFootsteps = null;
+        }
+    }
+
+    public static synchronized void playPotionThrow() {
+        if (!throwAttempted) {
+            throwAttempted = true;
+            throwSound = load("assets/audio/potion_throw.wav");
+        }
+
+        if (throwSound == null) return;
+
+        throwSound.stop();
+        throwSound.setFramePosition(0);
+        setVolume(throwSound, THROW_VOLUME);
+        throwSound.start();
+    }
+
+    public static synchronized void playLevel5ZombieGrowl(int type) {
+        if (type < 0 || type > 3) return;
+        playZombieGrowl(type + 16);
+    }
+
+        private static javax.swing.Timer bossBlendTimer;
+    private static float currentBossVolume = 0f;
+    private static float currentBackgroundVolume = GAMEPLAY_VOLUME;
+    private static boolean bossFadingOut = false;
+
+    private static final int BOSS_BLEND_DURATION = 1500;
+
+    private static void blendBossAudio(boolean entering) {
+
+        if (bossBlendTimer != null) {
+            bossBlendTimer.stop();
+        }
+
+        bossFadingOut = !entering;
+
+        final float startBoss = currentBossVolume;
+        final float startBackground = currentBackgroundVolume;
+
+        final float targetBoss =
+                entering ? ((activeBossLevel == 3 || activeBossLevel == 4) ? 1.00f : BOSS_MUSIC_VOLUME) : 0f;
+
+        final float targetBackground =
+                entering ? BOSS_BACKGROUND_VOLUME : GAMEPLAY_VOLUME;
+
+        final long startTime = System.nanoTime();
+
+        bossBlendTimer = new javax.swing.Timer(25, e -> {
+
+            float elapsed =
+                    (System.nanoTime() - startTime) / 1000000f;
+
+            float progress = Math.min(
+                    1f, elapsed / BOSS_BLEND_DURATION);
+
+            // Smooth transition curve
+            float smooth =
+                    progress * progress * (3f - 2f * progress);
+
+            currentBossVolume = startBoss
+                    + (targetBoss - startBoss) * smooth;
+
+            currentBackgroundVolume = startBackground
+                    + (targetBackground - startBackground) * smooth;
+
+            setVolume(bossMusic, currentBossVolume);
+            setVolume(gameplay, currentBackgroundVolume);
+
+            if (progress >= 1f) {
+
+                ((javax.swing.Timer)e.getSource()).stop();
+                bossBlendTimer = null;
+
+                if (!entering) {
+                    stopBossMusic();
+                }
+            }
+        });
+
+        bossBlendTimer.start();
+    }
+
+    public static synchronized void updateBossMusic(
+            int level, boolean active) {
+
+        if (!active) {
+            if (bossMusic != null && !bossFadingOut) {
+                blendBossAudio(false);
+            }
+            return;
+        }
+
+        if (level < 1 || level > 5) return;
+
+        if (activeBossLevel == level && bossMusic != null) {
+
+            if (bossFadingOut) {
+                blendBossAudio(true);
+            }
+
+            return;
+        }
+
+        if (failedBossLevel == level) return;
+
+        stopBossMusic();
+
+        bossMusic = load(
+                "assets/audio/level" + level + "_boss.wav");
+
+        if (bossMusic == null) {
+            failedBossLevel = level;
+            return;
+        }
+
+        activeBossLevel = level;
+
+        if (gameplayFade != null) {
+            gameplayFade.stop();
+            gameplayFade = null;
+        }
+
+        currentBossVolume = 0f;
+        currentBackgroundVolume = GAMEPLAY_VOLUME;
+
+        setVolume(bossMusic, 0f);
+        setVolume(gameplay, currentBackgroundVolume);
+
+        bossMusic.setFramePosition(0);
+        bossMusic.loop(Clip.LOOP_CONTINUOUSLY);
+
+        blendBossAudio(true);
+    }
+
+    public static synchronized void stopBossMusic() {
+
+        if (bossBlendTimer != null) {
+            bossBlendTimer.stop();
+            bossBlendTimer = null;
+        }
+
+        if (bossMusic != null) {
+            bossMusic.stop();
+            bossMusic.close();
+            bossMusic = null;
+        }
+
+        if (activeBossLevel != 0) {
+            setVolume(gameplay, GAMEPLAY_VOLUME);
+        }
+
+        activeBossLevel = 0;
+        currentBossVolume = 0f;
+        currentBackgroundVolume = GAMEPLAY_VOLUME;
+        bossFadingOut = false;
+    }
+
+    public static synchronized void stopCombatAudio() {
+        stopFootsteps();
+        stopBossMusic();
+
+        if (throwSound != null) {
+            throwSound.stop();
+        }
+    }
+
     private AudioManager() {}
     private static Clip load(String path) {
         try (AudioInputStream stream = AudioSystem.getAudioInputStream(new File(path))) {
@@ -179,8 +408,8 @@ private static Clip activeHeartbeat;
     }
 
     setVolume(growl,
-    (type == 3 || type == 7 || type == 11 || type == 15)
-    ? BOSS_VOLUME : ZOMBIE_VOLUME);
+    (type % 4 == 3)
+    ? (type == 3 ? 1.00f : type == 7 ? 0.80f : BOSS_VOLUME) : ZOMBIE_VOLUME);
 
     growl.setFramePosition(0);
     growl.start();
@@ -367,6 +596,7 @@ public static synchronized void stopHeartbeat() {
     }
 
     public static synchronized void stopGameplayMusic() {
+    stopCombatAudio();
     stopHeartbeat();
     stopZombieSounds();
 
@@ -380,14 +610,71 @@ public static synchronized void stopHeartbeat() {
     }
     }
 
+    public static synchronized void setAmbientVolume(float volume) {
+        setVolume(
+            ambient,
+            Math.max(0f, Math.min(1f, volume))
+        );
+    }
+
     public static synchronized void setAmbientEnabled(boolean enabled) {
         if (!enabled) {
             if (ambient != null) ambient.stop();
             return;
         }
         if (ambient == null) ambient = load("assets/audio/intro_background.wav");
-        if (ambient != null && !ambient.isRunning()) ambient.loop(Clip.LOOP_CONTINUOUSLY);
+        if (ambient != null && !ambient.isRunning()) {
+            setVolume(ambient, 1f);
+            ambient.setFramePosition(0);
+            ambient.loop(Clip.LOOP_CONTINUOUSLY);
+        }
     }
+    
+    private static javax.swing.Timer storyAudioFade;
+
+    public static synchronized void restartAmbient() {
+        if (storyAudioFade != null) {
+            storyAudioFade.stop();
+            storyAudioFade = null;
+        }
+
+        setAmbientEnabled(false);
+        setAmbientEnabled(true);
+    }
+
+    public static synchronized void fadeAmbientThen(
+            Runnable onComplete) {
+
+        if (storyAudioFade != null) return;
+
+        final long started = System.nanoTime();
+
+        storyAudioFade = new javax.swing.Timer(16, e -> {
+
+            float progress = Math.min(
+                1f,
+                (System.nanoTime() - started)
+                    / 900000000f
+            );
+
+            setAmbientVolume(1f - progress);
+
+            if (progress >= 1f) {
+                ((javax.swing.Timer) e.getSource()).stop();
+                storyAudioFade = null;
+
+                setAmbientEnabled(false);
+                setAmbientVolume(1f);
+
+                if (onComplete != null) {
+                    onComplete.run();
+                }
+            }
+        });
+
+        storyAudioFade.start();
+    }
+
     public static synchronized void shutdown() {
         stopGameplayMusic();
         for (int i = 0; i < zombieGrowls.length; i++) {

@@ -289,7 +289,21 @@ public final class Level3GamePanel extends JPanel {
     private void bind(int key, String id, Runnable action) {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key, 0), id);
         getActionMap().put(id, new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent e) { action.run(); repaint(); }
+            @Override public void actionPerformed(ActionEvent e) { if (openingIntroActive()) {
+
+                    if (openingRadioActive &&
+                        openingRadio != null &&
+                        key == java.awt.event.KeyEvent.VK_ENTER) {
+
+                        openingRadio.next();
+                    }
+
+                    return;
+                }
+
+                if (openingDelayTicks > 0) return;
+
+action.run(); repaint(); }
         });
     }
     private void hold(int key) {
@@ -357,12 +371,12 @@ public final class Level3GamePanel extends JPanel {
         repaint();
     }
     public void disposeGame() {
-        timer.stop();
+        timer.stop(); AudioManager.stopCombatAudio();
         keys.clear();
 
         AudioManager.stopZombieSounds();
         AudioManager.stopHeartbeat();
-        healthEffects.reset();
+        healthEffects.reset(); AudioManager.stopCombatAudio();
 
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(sprintKeys);
     }
@@ -549,7 +563,7 @@ public final class Level3GamePanel extends JPanel {
             content.revalidate(); content.repaint(); dialog.pack(); dialog.setLocationRelativeTo(this);
         });
         back.addActionListener(e->dialog.dispose()); dialog.setContentPane(content); dialog.pack(); dialog.setLocationRelativeTo(this);
-        boolean running=timer.isRunning(); timer.stop(); keys.clear();
+        boolean running=timer.isRunning(); timer.stop(); AudioManager.stopCombatAudio(); keys.clear();
         visualTimer.start();
         try { dialog.setVisible(true); } finally { visualTimer.stop(); dialog.dispose(); keys.clear(); if(running) timer.start(); requestFocusInWindow(); }
     }
@@ -604,11 +618,142 @@ public final class Level3GamePanel extends JPanel {
             content.revalidate(); content.repaint(); dialog.pack(); dialog.setLocationRelativeTo(this);
         });
         back.addActionListener(e->dialog.dispose()); dialog.setContentPane(content); dialog.pack(); dialog.setLocationRelativeTo(this);
-        boolean running=timer.isRunning(); timer.stop(); keys.clear(); animation.start();
+        boolean running=timer.isRunning(); timer.stop(); AudioManager.stopCombatAudio(); keys.clear(); animation.start();
         try { dialog.setVisible(true); } finally { animation.stop(); dialog.dispose(); keys.clear(); if(running) timer.start(); requestFocusInWindow(); }
     }
 
     private void updateGame() {
+        double audioOldX = px;
+        double audioOldY = py;
+
+        updateGameInternal();
+
+        boolean audioAllowed = (canPlay()) && isShowing();
+
+        boolean audioMoving = audioAllowed
+                && isFocusOwner()
+                && throwAnimationTicks == 0
+                && Math.hypot(px - audioOldX, py - audioOldY) > 0.001;
+
+        AudioManager.updateFootsteps(
+                audioMoving,
+                keys.contains(KeyEvent.VK_SHIFT)
+        );
+
+        boolean bossAlive = false;
+
+        if (audioAllowed) {
+            for (Enemy enemy : enemies) {
+                if (enemy.type == 3 && enemy.hp > 0) {
+                    bossAlive = true;
+                    break;
+                }
+            }
+        }
+
+        AudioManager.updateBossMusic(3, bossAlive);
+
+        if (!audioAllowed) {
+            AudioManager.stopZombieSounds();
+        }
+    }
+
+    private game.RadioDialogue openingRadio;
+    private boolean openingTitleActive;
+    private boolean openingRadioActive;
+    private int openingDelayTicks;
+
+    public void prepareRadioIntro(String[][] lines) {
+
+        openingRadio = new game.RadioDialogue(
+            scientist, lines
+        );
+
+        openingTitleActive = true;
+        openingRadioActive = false;
+        openingDelayTicks = 0;
+
+        keys.clear();
+        repaint();
+    }
+
+    public void startRadioIntro() {
+
+        openingTitleActive = false;
+        openingRadioActive = false;
+        openingDelayTicks = 75;
+
+        keys.clear();
+
+        AudioManager.setAmbientEnabled(false);
+        AudioManager.playGameplayMusic(3);
+
+        requestFocusInWindow();
+        repaint();
+    }
+
+    private boolean openingIntroActive() {
+        return openingTitleActive ||
+               openingRadioActive;
+    }
+
+    private boolean updateOpeningRadio() {
+
+        if (openingTitleActive) {
+            keys.clear();
+            repaint();
+            return true;
+        }
+
+        if (openingDelayTicks > 0) {
+
+            updatePlayer();
+            openingDelayTicks--;
+
+            if (openingDelayTicks == 0) {
+
+                openingRadioActive =
+                    openingRadio != null &&
+                    !openingRadio.isFinished();
+
+                if (openingRadioActive) {
+                    keys.clear();
+                    AudioManager.updateFootsteps(
+                        false, false
+                    );
+                }
+            }
+
+            repaint();
+            return true;
+        }
+
+        if (openingRadioActive) {
+
+            keys.clear();
+
+            AudioManager.updateFootsteps(
+                false, false
+            );
+
+            openingRadio.update();
+
+            if (openingRadio.isFinished()) {
+                openingRadioActive = false;
+                openingRadio = null;
+                keys.clear();
+            }
+
+            repaint();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void updateGameInternal() {
+
+        if (updateOpeningRadio()) return;
 
         healthEffects.update(hp, 100);
 
@@ -675,7 +820,7 @@ public final class Level3GamePanel extends JPanel {
 
             AudioManager.stopHeartbeat();
             AudioManager.stopZombieSounds();
-            healthEffects.reset();
+            healthEffects.reset(); AudioManager.stopCombatAudio();
         }
         repaint();
     }
@@ -927,6 +1072,7 @@ public final class Level3GamePanel extends JPanel {
                 z, type, px + offsetX, py + offsetY));
 
         vials[type]--;
+        AudioManager.playPotionThrow();
     }
 
     private void reset() {
@@ -936,7 +1082,7 @@ public final class Level3GamePanel extends JPanel {
         pendingThrowType = -1;
     px = 132; py = 369; camera = 0; hp = 100;
 
-    healthEffects.reset();
+    healthEffects.reset(); AudioManager.stopCombatAudio();
     AudioManager.stopHeartbeat();
 
     ticks = 0; wave = 1; spawned = 0; spawnTimer = 90; waveTimer = 0;
@@ -1220,7 +1366,7 @@ public final class Level3GamePanel extends JPanel {
         dialog.setContentPane(content); dialog.getRootPane().setDefaultButton(confirm);
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         dialog.pack(); dialog.setSize(Math.max(360, dialog.getWidth()), dialog.getHeight()); dialog.setLocationRelativeTo(this);
-        boolean running = timer.isRunning(); timer.stop(); keys.clear();
+        boolean running = timer.isRunning(); timer.stop(); AudioManager.stopCombatAudio(); keys.clear();
         try { SwingUtilities.invokeLater(() -> { field.requestFocusInWindow(); field.selectAll(); }); dialog.setVisible(true); return result[0]; }
         finally { dialog.dispose(); if (running) timer.start(); requestFocusInWindow(); }
     }
@@ -1244,6 +1390,16 @@ public final class Level3GamePanel extends JPanel {
         return !paused && !lab && !journal && !encounter && !dead && !won;
     }
     private void handleClick(int x, int y) {
+        if (openingIntroActive()) {
+            if (openingRadioActive &&
+                openingRadio != null) {
+                openingRadio.next();
+            }
+            return;
+        }
+
+        if (openingDelayTicks > 0) return;
+
         if (paused || lab || journal || encounter || dead || won
                 || (hudControlsAvailable() && (HUD_PAUSE.contains(x, y) || HUD_EXIT.contains(x, y)))
                 || new Rectangle(568, 473, 181, 48).contains(x, y)
@@ -1373,6 +1529,15 @@ public final class Level3GamePanel extends JPanel {
         }
 
         drawHUD(g);
+        if (openingRadioActive &&
+            openingRadio != null) {
+
+            openingRadio.draw(g, W, H);
+
+            g.dispose();
+            return;
+        }
+
         if (paused) drawPauseMenu(g);
         else if (encounter) drawEncounter(g);
         else if (lab) drawLab(g);
