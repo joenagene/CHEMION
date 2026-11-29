@@ -959,7 +959,7 @@ action.run(); repaint(); }
         if (throwAnimationTicks == 0 && (dx != 0 || dy != 0)) {
             double oldX = px, oldY = py;
             double length = Math.hypot(dx, dy);
-            double speed = keys.contains(KeyEvent.VK_SHIFT) ? 3.05 : 2.65;
+            double speed = keys.contains(KeyEvent.VK_SHIFT) ? 3.05 : 2.15;
             double[] next = moveAroundEquipment(px, py, dx / length * speed, dy / length * speed, ACTOR_RADIUS);
             px = next[0]; py = next[1];
             GameplayBridge.recordMovement(oldX, oldY, px, py);
@@ -1668,10 +1668,32 @@ action.run(); repaint(); }
         }
     }
 
-    @Override protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-        Graphics2D g = (Graphics2D) graphics.create();
-        g.scale(getWidth() / (double) W, getHeight() / (double) H);
+    private final BufferedImage frameBuffer =
+        new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+
+@Override protected void paintComponent(Graphics graphics) {
+    super.paintComponent(graphics);
+
+    Graphics2D g = frameBuffer.createGraphics();
+    g.setColor(getBackground());
+    g.fillRect(0, 0, W, H);
+
+    try {
+        renderFrame(g);
+    } finally {
+        g.dispose();
+    }
+
+    Graphics2D output = (Graphics2D) graphics.create();
+    output.setRenderingHint(
+        RenderingHints.KEY_INTERPOLATION,
+        RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+    );
+    output.drawImage(frameBuffer, 0, 0, getWidth(), getHeight(), null);
+    output.dispose();
+}
+
+private void renderFrame(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         Graphics2D scene=(Graphics2D)g.create();
@@ -1689,8 +1711,6 @@ action.run(); repaint(); }
             openingRadio != null) {
 
             openingRadio.draw(g, W, H);
-
-            g.dispose();
             return;
         }
 
