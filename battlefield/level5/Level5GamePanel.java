@@ -359,7 +359,8 @@ public final class Level5GamePanel extends JPanel {
             BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = scaled.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                    );
             g.drawImage(sprite, 0, 0, width, height, null);
             g.dispose();
             int tile = z.type == 3 ? 7 : 5;
@@ -720,7 +721,16 @@ action.run(); repaint(); }
         enemies.add(z);
         spawned++; spawnTimer = type == 3 ? 165 : 105;
     }
+
+    private long lastUpdateTime = System.nanoTime();
+    private double movementMultiplier = 1.0;
+
     private void updateGame() {
+        long now = System.nanoTime();
+        double elapsedMs = (now - lastUpdateTime) / 1_000_000.0;
+        lastUpdateTime = now;
+
+        movementMultiplier = Math.max(0.0, Math.min(elapsedMs / 16.0, 2.0));
         double audioOldX = px;
         double audioOldY = py;
 
@@ -959,7 +969,8 @@ action.run(); repaint(); }
         if (throwAnimationTicks == 0 && (dx != 0 || dy != 0)) {
             double oldX = px, oldY = py;
             double length = Math.hypot(dx, dy);
-            double speed = keys.contains(KeyEvent.VK_SHIFT) ? 3.05 : 2.15;
+            double speed = (keys.contains(KeyEvent.VK_SHIFT) ? 3.05 : 2.10)
+                * movementMultiplier;
             double[] next = moveAroundEquipment(px, py, dx / length * speed, dy / length * speed, ACTOR_RADIUS);
             px = next[0]; py = next[1];
             GameplayBridge.recordMovement(oldX, oldY, px, py);
@@ -1028,7 +1039,7 @@ action.run(); repaint(); }
                 continue;
             }
             if (distance > (z.type == 1 ? 125 : z.type == 3 ? 68 : 43)) {
-                double speed = ENEMY_BASE_SPEED[z.type] * z.speedFactor;
+                double speed = ENEMY_BASE_SPEED[z.type] * z.speedFactor * movementMultiplier;
                 if (z.slowed > 0) speed *= .55;
                 double[] next = moveAroundEquipment(z.x, z.y,
                     dx / Math.max(distance, 1) * speed,
@@ -1668,32 +1679,13 @@ action.run(); repaint(); }
         }
     }
 
-    private final BufferedImage frameBuffer =
-        new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+    
 
-@Override protected void paintComponent(Graphics graphics) {
+    @Override
+    protected void paintComponent(Graphics graphics) {
     super.paintComponent(graphics);
-
-    Graphics2D g = frameBuffer.createGraphics();
-    g.setColor(getBackground());
-    g.fillRect(0, 0, W, H);
-
-    try {
-        renderFrame(g);
-    } finally {
-        g.dispose();
-    }
-
-    Graphics2D output = (Graphics2D) graphics.create();
-    output.setRenderingHint(
-        RenderingHints.KEY_INTERPOLATION,
-        RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
-    );
-    output.drawImage(frameBuffer, 0, 0, getWidth(), getHeight(), null);
-    output.dispose();
-}
-
-private void renderFrame(Graphics2D g) {
+    Graphics2D g = (Graphics2D) graphics.create();
+    g.scale(getWidth() / (double) W, getHeight() / (double) H);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         Graphics2D scene=(Graphics2D)g.create();
