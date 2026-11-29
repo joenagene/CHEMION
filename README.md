@@ -633,21 +633,22 @@ For more information about the game systems and progression, see [Game Architect
 
 ### Option 01 — Desktop Application
 
-CHEMION has been packaged as a standalone Windows 64-bit desktop application with a bundled Java runtime.
+**CHEMION: The Last Cure** is packaged as a standalone Windows desktop application, allowing players to experience the game without installing additional development tools or configuring a Java environment.
 
-**Release Status:** The installer has been built and locally tested. Public distribution through GitHub Releases is pending.
+#### System Requirements
 
-Once the release is published:
+- Windows 64-bit operating system
+- Sufficient storage space for installation
+
+#### Installation Instructions
 
 1. Visit the [GitHub Releases](https://github.com/joenagene/CHEMION/releases) page.
-2. Download `CHEMION-1.0.0.exe` from the release assets.
-3. Run the installer and follow the installation instructions.
-4. Launch CHEMION from the Start menu or desktop shortcut.
-5. Select **New Game** to begin your mission.
+2. Download `CHEMION-1.0.0.exe` from the **Assets** section.
+3. Run the installer and follow the on-screen instructions.
+4. Launch **CHEMION: The Last Cure** from the desktop shortcut or Start menu.
+5. Select **New Game** to begin your mission or **Continue Game** to resume saved progress.
 
-No separate Java installation, Visual Studio Code, or programming setup is required for the installed game.
-
-Until the installer is published, use the source-code option below.
+> **Note:** The application includes its own Java runtime and required game resources. No separate Java installation, Visual Studio Code, or manual compilation is necessary.
 
 ---
 
