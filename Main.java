@@ -75,7 +75,20 @@
 
             add(screens);
             AudioManager.installButtonClicks();
-            showScreen("MainMenu");
+
+            AvisalaIntro intro = new AvisalaIntro();
+
+            screens.add(intro, "AvisalaIntro");
+            cardLayout.show(screens, "AvisalaIntro");
+
+            SwingUtilities.invokeLater(() -> {
+                intro.start(() -> {
+                    showScreen("MainMenu");
+                    screens.remove(intro);
+                    screens.revalidate();
+                    screens.repaint();
+                });
+            });
         }
 
         // MAIN MENU MUSIC
@@ -1574,12 +1587,10 @@ private static boolean hasSavedLevel2() {
         holder[0].start();
     }
 
-public static void main(String[] args) {
-
-            SwingUtilities.invokeLater(() -> {
-                Main game = new Main();
-                game.setVisible(true);
-            });
-            
-        }
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            Main game = new Main();
+            game.setVisible(true);
+        });
     }
+}
