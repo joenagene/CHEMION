@@ -59,6 +59,9 @@
 
         public Main() {
             setTitle("CHEMION: The Last Cure");
+            setIconImage(
+                new ImageIcon("assets/icons/chemion_icon.png").getImage()
+            );
             setSize(1100, 620);
             setMinimumSize(new Dimension(800, 450));
             setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
