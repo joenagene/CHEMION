@@ -541,6 +541,9 @@ The project is organized into dedicated directories for game assets, battlefield
 ```text
 CHEMION-THE-LAST-CURE/
 │
+├── .vscode/
+│   └── settings.json
+│
 ├── assets/
 │   ├── audio/
 │   ├── backgrounds/
@@ -572,6 +575,7 @@ CHEMION-THE-LAST-CURE/
 │   ├── ChemistryInfo.java
 │   ├── Compound.java
 │   ├── Element.java
+│   ├── EndingAudio.java
 │   ├── GameLevel.java
 │   ├── GameManager.java
 │   ├── GameplayBridge.java
@@ -579,7 +583,9 @@ CHEMION-THE-LAST-CURE/
 │   ├── Inventory.java
 │   ├── LabSystem.java
 │   ├── LevelTransition.java
+│   ├── MissionInterlude.java
 │   ├── Potion.java
+│   ├── RadioDialogue.java
 │   ├── Recipe.java
 │   ├── Reward.java
 │   ├── Scientist.java
