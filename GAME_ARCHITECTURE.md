@@ -1,9 +1,9 @@
-
 # CHEMION: The Last Cure
 ## Game Architecture
 
 ### 1. Main Menu
-- Player opens CHEMION: The Last Cure.
+- Player launches CHEMION: The Last Cure.
+- The AVISALA startup intro displays the developer logo with fade-in, fade-out, and audio before the Main Menu.
 - Main Menu appears with background music and interactive buttons.
 - Options: **New Game, Continue Game, Character Selection, Game Instructions, and Exit Game**.
 - Selecting New Game opens Character Selection.
@@ -92,8 +92,14 @@
 - Explosive Zombie
 - Chemical Abomination (Boss)
 
+**Chemistry Challenges:**
+- After the first wave, players complete a concentration challenge by selecting solute mass and final solution volume for a target percentage mass/volume concentration.
+- After the third wave, players complete a dilution challenge using the relationship C1V1 = C2V2.
+- Successful verification allows progression and reveals additional research information.
+- Incorrect answers can be retried.
+
 **Level Completion:**
-- Complete the required zombie waves.
+- Complete the required zombie waves and chemistry challenges.
 - Defeat the Chemical Abomination.
 - Complete the ending conversation.
 - Unlock Level 4.
@@ -119,7 +125,14 @@
 - The boss requires a five-ingredient potion.
 - Research clues explain the purpose of the required ingredients.
 
+**Chemistry Challenges:**
+- After the first wave, a stoichiometry challenge requires players to determine reactant quantities for a target amount of product using a balanced reaction.
+- After the third wave, players identify the limiting reactant, product quantity, and excess reactant.
+- Correct verification unlocks research information and further progression.
+- Incorrect answers can be retried.
+
 **Level Completion:**
+- Complete the stoichiometry and limiting-reactant challenges.
 - Investigate the research facility.
 - Complete all required zombie waves.
 - Defeat the Regenerator Zombie.
@@ -140,6 +153,13 @@
 - Biohazard Guardian
 - Alpha Mutant
 - Patient Zero: The Origin (Final Boss)
+
+**Chemical Equation Verification:**
+- At the entrance security area, players balance a chemical equation to gain access to the research chambers.
+- Research terminals in the Presentation Hall, Containment Vault, and Evolution Wing present additional balancing challenges.
+- Players adjust coefficients to conserve the number of atoms on both sides of each equation.
+- Atom counts provide feedback, and incorrect answers can be retried.
+- Successful verification restores access to classified records and supports progression.
 
 **Laboratory Exploration:**
 - Player explores the Presentation Hall.
@@ -199,6 +219,9 @@
 - Incorrect combinations result in unsuccessful crafting.
 - Potion recipes become more complex in succeeding levels.
 - Crafted potions are used against specific zombie types.
+- Chemical reference information includes element symbols, atomic numbers, formulas, bonding, and pH where applicable.
+- The laboratory provides Mix Potion, Recipes, Elements, and Shop interfaces.
+- Chemical formulation and potion crafting are integrated across all five levels.
 
 ### 12. Research Journal System
 - Stores information about encountered zombies.
@@ -208,6 +231,7 @@
 - Records discovered potion recipes.
 - Updates research information as the player progresses.
 - Supports chemistry-based problem-solving during gameplay.
+- Provides Research Journal, Periodic Table, Zombies, and Recipes reference sections.
 
 ### 13. Economy and Reward System
 - Players earn coins and experience points through combat.
@@ -280,17 +304,48 @@
 - Separate cinematic classes manage opening stories and ending sequences.
 - The OutbreakEnding class manages the final cinematic.
 - The Main class coordinates screen navigation and game progression.
+- AvisalaIntro manages the developer startup sequence.
+- GameplayBridge connects battlefield operations with shared game systems.
+- ChemistryInfo provides shared chemical reference information.
+- HealthEffects provides health-related visual feedback.
+- LevelTransition supports transitions between levels.
 - The SaveManager class manages persistent game data.
 - The AudioManager class manages music and sound effects.
+
+### 20. Object-Oriented System Organization
+
+| Component | Responsibility |
+|---|---|
+| Character, Scientist | Shared character state and specialized scientist behavior. |
+| Zombie, ZombieTypes | Abstract enemy behavior and specialized infected types. |
+| Element, Compound | Chemical identities, properties, and formulas. |
+| Potion, Recipe | Treatment effects, ingredient requirements, and crafting. |
+| Inventory, Reward | Resources, items, and encounter rewards. |
+| LabSystem, BattleSystem | Laboratory and combat operations. |
+| GameLevel, GameManager | Objectives, game state, and progression. |
+| GameplayBridge | Integration between battlefield panels and shared systems. |
+
+The design uses encapsulation, inheritance, polymorphism, and abstraction to organize shared behavior and specialized game entities. Battlefield panels implement level-specific rendering, encounters, and interactions.
+
+### 21. Desktop Application Packaging
+- Java source files are compiled into class files and packaged into a JAR with Main as the entry point.
+- jpackage creates a Windows application image with a bundled Java runtime.
+- Game assets are included in the application layout so relative resource paths remain accessible.
+- WiX Toolset supports generation of the Windows installer.
+- The installer provides Start menu and desktop shortcuts and does not require a separate Java installation.
+- Persistent save data is stored separately from the application installation in the user's home directory.
+- The Windows installer has been built and locally tested; GitHub Releases distribution is pending.
 
 ---
 
 ### Overall Game Flow
 
-**Launch Game → Main Menu → New Game → Character Selection → Opening Cinematic → Scientist Conversation → Enter Battlefield → Explore → Encounter Zombies → Investigate Research Clues → Mix Potions → Engage in Combat → Earn Rewards → Complete Enemy Waves → Defeat Level Boss → Ending Conversation → Unlock Next Level → Repeat for Levels 2–5 → Enter Origin Vault → Defeat Patient Zero: The Origin → Victory Sequence → Final Ending Conversation → Classified Records Discovery → Mysterious Laboratory Cinematic → CHEMION Title Reveal → Level Selection**
+**Launch Game → AVISALA Startup Intro → Main Menu → New Game → Character Selection → Opening Cinematic → Scientist Conversation → Enter Battlefield → Explore → Encounter Zombies → Investigate Research Clues → Mix Potions → Engage in Combat → Earn Rewards → Complete Enemy Waves and Required Chemistry Challenges → Defeat Level Boss → Ending Conversation → Unlock Next Level → Repeat for Levels 2–5 → Enter Origin Vault → Defeat Patient Zero: The Origin → Victory Sequence → Final Ending Conversation → Classified Records Discovery → Mysterious Laboratory Cinematic → CHEMION Title Reveal → Level Selection**
 
 **Continue Game Flow:** Main Menu → Continue Game → Level Selection → Select Unlocked Level → Restore Saved Progress or Begin Level.
 
 **Failure Flow:** Zombie Attack → HP Reaches Zero → Game Over → Retry or Return to Main Menu.
 
 **Crafting Flow:** Open Chemistry Laboratory → Examine Research Clues → Select Ingredients → Validate Combination → Craft Potion → Update Inventory → Use Potion in Combat.
+
+**Chemistry Challenge Flow:** Encounter Research or Security Challenge → Review Chemical Information → Enter Solution → Validate Answer → Retry if Incorrect or Unlock Research and Progress if Correct.

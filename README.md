@@ -1,4 +1,3 @@
-
 <p align="center">
   <img src="assets/readme/chemion_banner.gif" width="100%" alt="CHEMION: The Last Cure">
 </p>
@@ -527,8 +526,9 @@ The laboratory, battle, inventory, and game management systems also separate com
 | Visual Studio Code | Source code development and debugging. |
 | Git | Version control and source code management. |
 | GitHub | Repository hosting and team collaboration. |
+| jpackage | Windows application and installer packaging. |
+| WiX Toolset | Windows installer generation. |
 | Piskel | Pixel-art and sprite development. |
-| Draw.io | UML diagrams and system visualization. |
 
 CHEMION is developed using Java and its graphical programming capabilities without relying on an external game engine.
 
@@ -545,6 +545,7 @@ CHEMION-THE-LAST-CURE/
 │   ├── audio/
 │   ├── backgrounds/
 │   ├── characters/
+│   ├── icons/
 │   └── readme/
 │
 ├── battlefield/
@@ -585,6 +586,7 @@ CHEMION-THE-LAST-CURE/
 │   ├── Zombie.java
 │   └── ZombieTypes.java
 │
+├── AvisalaIntro.java
 ├── CharacterSelection.java
 ├── ContinueGame.java
 ├── GameInstructions.java
@@ -599,6 +601,8 @@ CHEMION-THE-LAST-CURE/
 ├── README.md
 └── .gitignore
 ```
+
+For more information about the game systems and progression, see [Game Architecture](GAME_ARCHITECTURE.md).
 
 ### Core Classes and Responsibilities
 
@@ -619,29 +623,25 @@ CHEMION-THE-LAST-CURE/
 
 ---
 
-<h2 align="center">📐 UML Class Diagram</h2>
-
-The Unified Modeling Language (UML) class diagram illustrates the structure of CHEMION, including its core classes, attributes, methods, and relationships.
-
-The diagram demonstrates how the game's object-oriented components interact to support character management, chemistry systems, combat, inventory, and level progression.
-
----
-
 ## 🚀 How to Run the Program
 
 ### Option 01 — Desktop Application
 
-CHEMION is intended to be distributed as a standalone desktop game application for Windows.
+CHEMION has been packaged as a standalone Windows 64-bit desktop application with a bundled Java runtime.
 
-**Release Status:** Desktop application packaging and distribution are pending.
+**Release Status:** The installer has been built and locally tested. Public distribution through GitHub Releases is pending.
 
-Once the desktop application is available:
+Once the release is published:
 
-1. Open the **Releases** section of this GitHub repository.
-2. Download the latest Windows release.
-3. Install or extract the application as instructed.
-4. Launch CHEMION: The Last Cure.
+1. Visit the [GitHub Releases](https://github.com/joenagene/CHEMION/releases) page.
+2. Download `CHEMION-1.0.0.exe` from the release assets.
+3. Run the installer and follow the installation instructions.
+4. Launch CHEMION from the Start menu or desktop shortcut.
 5. Select **New Game** to begin your mission.
+
+No separate Java installation, Visual Studio Code, or programming setup is required for the installed game.
+
+Until the installer is published, use the source-code option below.
 
 ---
 
@@ -666,18 +666,20 @@ Once the desktop application is available:
 
 #### Using the Terminal
 
-Open a terminal in the project's root directory.
+Open PowerShell in the project's root directory.
 
 Compile the program:
 
-```bash
-javac -encoding UTF-8 Main.java
+```powershell
+New-Item -ItemType Directory -Force build/classes
+$sources = @(Get-ChildItem -Path . -Filter *.java -File) + @(Get-ChildItem -Path game,battlefield -Recurse -Filter *.java -File)
+javac -encoding UTF-8 -d build/classes $sources.FullName
 ```
 
 Run the program:
 
-```bash
-java Main
+```powershell
+java -cp build/classes Main
 ```
 
 > Keep the assets, battlefield, and game directories in their original locations to ensure that the program can access its required resources.

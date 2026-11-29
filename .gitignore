@@ -23,3 +23,8 @@
 hs_err_pid*
 replay_pid*
 /bin/
+
+/build/
+/dist/
+/installer/
+/installer-log.txt

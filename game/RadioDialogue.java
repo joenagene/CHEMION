@@ -1,7 +1,6 @@
 package game;
 
 import java.awt.*;
-import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
@@ -106,7 +105,6 @@ public final class RadioDialogue {
         int width = maxX - minX + 1;
         int height = maxY - minY + 1;
 
-        // Focus on head and upper body.
         int cropHeight = Math.min(
             height,
             Math.max(
@@ -213,7 +211,6 @@ public final class RadioDialogue {
             );
         }
 
-        // Subtle cinematic background dimming.
         g.setComposite(
             AlphaComposite.getInstance(
                 AlphaComposite.SRC_OVER,
@@ -253,7 +250,6 @@ public final class RadioDialogue {
         int x = (w - bw) / 2 + slide;
         int y = h - bh - 78;
 
-        // Soft shadow.
         g.setColor(new Color(0, 0, 0, 105));
 
         g.fillRoundRect(
@@ -281,7 +277,6 @@ public final class RadioDialogue {
             x, y, bw, bh, 8, 8
         );
 
-        // Angular accent corners.
         g.setColor(ACCENT);
         g.setStroke(new BasicStroke(2f));
 
@@ -298,7 +293,6 @@ public final class RadioDialogue {
             x + bw, y + bh
         );
 
-        // Large portrait frame.
         int portraitX = x + 16;
         int portraitY = y - 18;
         int portraitW = 148;
@@ -377,7 +371,6 @@ public final class RadioDialogue {
         int textX = x + 184;
         int textWidth = bw - 206;
 
-        // Speaker name.
         g.setFont(new Font(
             Font.MONOSPACED,
             Font.BOLD,
@@ -415,7 +408,6 @@ public final class RadioDialogue {
             textWidth
         );
 
-                // CHEMION pixel-style NEXT / DONE button.
         String buttonText =
             index == lines.length - 1
                 ? "DONE"
