@@ -75,10 +75,10 @@ public final class EndingAudio {
     public void start() {
         stopAll();
 
-        background = load("ending_background.wav", 0.40f);
-        typing = load("ending_typing.wav", 0.55f);
-        connectionLost = load("ending_connection_lost.wav", 0.35f);
-        titleReveal = load("ending_title_reveal.wav", 0.85f);
+        background = load("ending_background.wav", 0.65f);
+        typing = load("ending_typing.wav", 0.85f);
+        connectionLost = load("ending_connection_lost.wav", 0.50f);
+        titleReveal = load("ending_title_reveal.wav", 1.00f);
 
         play(background, true);
     }

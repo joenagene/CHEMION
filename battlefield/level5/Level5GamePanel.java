@@ -534,6 +534,7 @@ action.run(); repaint(); }
         repaint();
     }
     public void disposeGame() {
+        AudioManager.setBossTyping(false);
         timer.stop(); AudioManager.stopCombatAudio();
         keys.clear();
 
@@ -873,6 +874,14 @@ action.run(); repaint(); }
 
         if (sealIntroActive) {
             sealIntroTicks++;
+            int totalCharacters =
+                    "Something behind this door is still alive.".length()
+                    + "The Genesis seal was never designed to keep people out...".length()
+                    + "It was designed to keep something inside.".length();
+
+            AudioManager.setBossTyping(
+                    sealIntroTicks >= 54
+                    && (sealIntroTicks - 52) / 2 < totalCharacters);
             repaint();
             return;
         }
@@ -1229,6 +1238,7 @@ action.run(); repaint(); }
     }
 
     private void reset() {
+        AudioManager.setBossTyping(false);
         throwAnimationTicks = 0;
         throwFacing = "right";
         pendingThrowEnemy = null;
@@ -1561,6 +1571,7 @@ action.run(); repaint(); }
         }
         System.arraycopy(updated, 0, stock, 0, stock.length);
         coins = remaining;
+        AudioManager.playPotionPurchase();
         labNotice = "Purchased " + qty + " x " + CHEMS[index] + " for " + (qty * PRICES[index]) + " coins.";
     }
 
@@ -2141,6 +2152,7 @@ action.run(); repaint(); }
     // Chemical seal cinematic
     private void finishSealIntro() {
         if (sealIntroTicks < 60) return;
+        AudioManager.setBossTyping(false);
         sealIntroActive=false; sealIntroSeen=true; keys.clear();
         message("Chemical seal identified. Press E at the door to mix the dissolver.");
         try { saveProgress(); } catch (IOException ignored) {}

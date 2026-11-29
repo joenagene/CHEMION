@@ -1238,6 +1238,7 @@ enemies.remove(z);
         }
         System.arraycopy(updated, 0, stock, 0, stock.length);
         coins = remaining;
+        AudioManager.playPotionPurchase();
         labNotice = "Purchased " + qty + " x " + CHEMS[index] + " for " + (qty * SHOP_PRICES[index]) + " coins.";
     }
 

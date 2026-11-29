@@ -297,6 +297,52 @@ private static Clip activeHeartbeat;
         }
     }
 
+    private static Clip potionPurchaseSound;
+    private static Clip bossTypingSound;
+    private static boolean purchaseSoundAttempted;
+    private static boolean bossTypingAttempted;
+    private static boolean bossTypingActive;
+
+    public static synchronized void playPotionPurchase() {
+        if (!purchaseSoundAttempted) {
+            purchaseSoundAttempted = true;
+            potionPurchaseSound = load("assets/audio/potion_purchase.wav");
+        }
+
+        if (potionPurchaseSound == null) return;
+
+        potionPurchaseSound.stop();
+        potionPurchaseSound.setFramePosition(0);
+        setVolume(potionPurchaseSound, 0.80f);
+        potionPurchaseSound.start();
+    }
+
+    public static synchronized void setBossTyping(boolean active) {
+        if (bossTypingActive == active) return;
+
+        bossTypingActive = active;
+
+        if (!active) {
+            if (bossTypingSound != null) {
+                bossTypingSound.stop();
+                bossTypingSound.setFramePosition(0);
+            }
+            return;
+        }
+
+        if (!bossTypingAttempted) {
+            bossTypingAttempted = true;
+            bossTypingSound = load("assets/audio/ending_typing.wav");
+        }
+
+        if (bossTypingSound == null) return;
+
+        bossTypingSound.stop();
+        bossTypingSound.setFramePosition(0);
+        setVolume(bossTypingSound, 0.85f);
+        bossTypingSound.loop(Clip.LOOP_CONTINUOUSLY);
+    }
+
     private AudioManager() {}
     private static Clip load(String path) {
         try (AudioInputStream stream = AudioSystem.getAudioInputStream(new File(path))) {
@@ -596,6 +642,7 @@ public static synchronized void stopHeartbeat() {
     }
 
     public static synchronized void stopGameplayMusic() {
+        setBossTyping(false);
     stopCombatAudio();
     stopHeartbeat();
     stopZombieSounds();
